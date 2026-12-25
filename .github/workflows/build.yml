@@ -1,0 +1,23 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.2.1 }
+      - name: Build (retries if the download servers are busy)
+        run: |
+          for i in 1 2 3 4 5; do
+            gradle build --no-daemon && exit 0
+            echo "Attempt $i failed - waiting 90 seconds before retrying"
+            sleep 90
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glassbot-jar
+          path: build/libs/*.jar
